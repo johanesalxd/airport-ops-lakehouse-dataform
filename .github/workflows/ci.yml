@@ -1,0 +1,74 @@
+name: Dataform CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compile-and-hygiene:
+    name: Compile & Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile Dataform SQLX graph
+        run: npx -y @dataform/cli@3.0.59 compile --json > /dev/null
+
+      - name: Scan for internal or private identifiers
+        run: bash scripts/check_identifiers.sh
+
+  bigquery-pr-gate:
+    name: BigQuery Unit Tests & PR Dry-Run
+    runs-on: ubuntu-latest
+    if: vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' && vars.GCP_PROJECT_ID != ''
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Write ephemeral Dataform ADC credentials descriptor
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          printf '{"projectId":"%s","location":"us-central1"}\n' "$GCP_PROJECT_ID" > "$RUNNER_TEMP/df-credentials.json"
+
+      - name: Run mocked-input SQLX unit tests
+        run: |
+          npx -y @dataform/cli@3.0.59 test \
+            --credentials "$RUNNER_TEMP/df-credentials.json" \
+            --default-database "${{ vars.GCP_PROJECT_ID }}"
+
+      - name: Run PR schema dry-run
+        run: |
+          npx -y @dataform/cli@3.0.59 run --dry-run \
+            --credentials "$RUNNER_TEMP/df-credentials.json" \
+            --default-database "${{ vars.GCP_PROJECT_ID }}" \
+            --schema-suffix "pr_${{ github.event.pull_request.number || github.run_id }}"

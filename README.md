@@ -117,6 +117,21 @@ The compile script runs the Dataform CLI through `npx` instead of installing it
 as a persistent dev dependency. This keeps the default dependency install small
 and avoids pinning local-only CLI transitive dependencies in this repo.
 
+## CI/CD & Automated Testing
+
+GitHub Actions (`.github/workflows/ci.yml`) runs two gates on every pull request and push to `main`:
+
+1. **Compile & Hygiene (`compile-and-hygiene`)** — runs with zero GCP credentials: compiles the full SQLX graph (`npx -y @dataform/cli@3.0.59 compile --json`) and verifies public hygiene (`bash scripts/check_identifiers.sh`).
+2. **BigQuery Unit Tests & PR Dry-Run (`bigquery-pr-gate`)** — runs automatically when Workload Identity Federation repository variables are configured (`GCP_WIF_PROVIDER` such as `projects/123456789/locations/global/workloadIdentityPools/.../providers/...`, `GCP_SERVICE_ACCOUNT`, and `GCP_PROJECT_ID` such as `your-project-id`). It executes mocked-input SQLX unit tests (`definitions/tests/test_slv_flight_delays.sqlx`, `definitions/tests/test_slv_baggage_journey.sqlx`) with zero production table scans and validates the compiled DAG via `dataform run --dry-run --schema-suffix pr_<number>`.
+
+Local commands (provide `--credentials` pointing to your BigQuery project descriptor for `test` and `dry-run`):
+
+```bash
+npm run compile
+npm test -- --credentials /path/to/df-credentials.json --default-database your-project-id
+npm run dry-run -- --credentials /path/to/df-credentials.json --default-database your-project-id
+```
+
 ## Settings
 
 See `workflow_settings.yaml` for the variable names consumed by the SQLX graph.

@@ -1,0 +1,56 @@
+config {
+  type: "test",
+  dataset: "slv_flight_delays"
+}
+
+SELECT
+  CAST('FLT-101' AS STRING) AS flight_id,
+  CAST('OP' AS STRING) AS airline_code,
+  CAST('T1' AS STRING) AS terminal_id,
+  DATE '2026-01-15' AS flight_date,
+  CAST(8 AS INT64) AS departure_hour,
+  CAST(14 AS INT64) AS delay_minutes,
+  CAST(NULL AS STRING) AS delay_reason,
+  'on_time' AS delay_bucket,
+  0 AS is_delayed
+UNION ALL
+SELECT
+  'FLT-102', 'OP', 'T1', DATE '2026-01-15', 9, 15, 'boarding', 'minor', 1
+UNION ALL
+SELECT
+  'FLT-103', 'OP', 'T2', DATE '2026-01-15', 10, 60, 'weather', 'major', 1
+UNION ALL
+SELECT
+  'FLT-104', 'OP', 'T3', DATE '2026-01-15', 11, 120, 'maintenance', 'severe', 1
+
+input "slv_flights" {
+  SELECT
+    CAST('FLT-101' AS STRING) AS flight_id,
+    CAST('OP' AS STRING) AS airline_code,
+    CAST('T1' AS STRING) AS terminal_id,
+    DATE '2026-01-15' AS flight_date,
+    CAST(8 AS INT64) AS departure_hour,
+    CAST(14 AS INT64) AS delay_minutes,
+    CAST(NULL AS STRING) AS delay_reason,
+    CAST('departed' AS STRING) AS status
+  UNION ALL
+  SELECT
+    CAST('FLT-102' AS STRING), CAST('OP' AS STRING), CAST('T1' AS STRING),
+    DATE '2026-01-15', CAST(9 AS INT64), CAST(15 AS INT64),
+    CAST('boarding' AS STRING), CAST('departed' AS STRING)
+  UNION ALL
+  SELECT
+    CAST('FLT-103' AS STRING), CAST('OP' AS STRING), CAST('T2' AS STRING),
+    DATE '2026-01-15', CAST(10 AS INT64), CAST(60 AS INT64),
+    CAST('weather' AS STRING), CAST('departed' AS STRING)
+  UNION ALL
+  SELECT
+    CAST('FLT-104' AS STRING), CAST('OP' AS STRING), CAST('T3' AS STRING),
+    DATE '2026-01-15', CAST(11 AS INT64), CAST(120 AS INT64),
+    CAST('maintenance' AS STRING), CAST('departed' AS STRING)
+  UNION ALL
+  SELECT
+    CAST('FLT-105' AS STRING), CAST('OP' AS STRING), CAST('T4' AS STRING),
+    DATE '2026-01-15', CAST(12 AS INT64), CAST(45 AS INT64),
+    CAST('weather' AS STRING), CAST('cancelled' AS STRING)
+}

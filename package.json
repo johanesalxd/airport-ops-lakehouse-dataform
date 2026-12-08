@@ -4,7 +4,9 @@
   "description": "Dataform project for the Airport Operations Lakehouse demo (bronze/silver/gold + semantic views).",
   "license": "Apache-2.0",
   "scripts": {
-    "compile": "npx -y @dataform/cli@3.0.59 compile"
+    "compile": "npx -y @dataform/cli@3.0.59 compile",
+    "test": "npx -y @dataform/cli@3.0.59 test",
+    "dry-run": "npx -y @dataform/cli@3.0.59 run --dry-run"
   },
   "dependencies": {
     "@dataform/core": "3.0.59"
